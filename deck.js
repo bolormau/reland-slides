@@ -10,7 +10,7 @@ const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStora
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 /* ---------- language and theme ---------- */
-let lang=mem("reland-deck-lang")==="en"?"en":"mn",theme=mem("reland-deck-theme")==="dark"?"dark":"light",cur=-1;
+let lang=mem("reland-deck-lang")==="en"?"en":"mn",theme=mem("reland-deck-theme")==="light"?"light":"dark",cur=-1;
 const T=(mn,en)=>lang==="mn"?mn:en;
 const EN={"Таван толгой":"Tavan Tolgoi","Оюу толгой":"Oyu Tolgoi","Нарийн сухайт":"Nariin Sukhait"};
 const nm=n=>T(n,EN[n]||n.replace("Бүс","Area"));
@@ -199,7 +199,7 @@ const STEPS=[
   P.forEach((e,i)=>e.onclick=()=>{auto=false;set(i)});
   if(RM){P.forEach(e=>e.classList.add("seen"));set(6);return}
   const nx=()=>later(()=>{if(auto&&y<6){set(y+1);nx()}},y<0?900:2100);nx()},
- html:()=>`<div class="seven">${YRS.map((yr,i)=>`<div class="yr" style="--i:${i}"><div class="im"><img src="${TEX[yr]}" alt=""><svg viewBox="0 0 1920 1080"><path d="${D.b01}"/>${PTS.map((p,k)=>mine(k,i)?`<circle cx="${p[0]}" cy="${p[1]}" r="7.6"${i&&!mine(k,i-1)?` class="nw" style="--k:${k%14}"`:""}/>`:"").join("")}</svg></div><div class="cap"><b>${yr}</b><p><span class="c">${count(i)}</span><span class="m">${T("цэгийг AI уурхай гэж ангилсан, нийт 450 цэгээс","of 450 points classified as mine")}</span></p></div></div>`).join("")}<h2>${T("Таван толгой","Tavan Tolgoi")}</h2></div>`},
+ html:()=>`<div class="seven">${YRS.map((yr,i)=>`<div class="yr" style="--i:${i}"><div class="im"><img src="${(window.TEX||{})[yr]||""}" alt=""><svg viewBox="0 0 1920 1080"><path d="${D.b01}"/>${PTS.map((p,k)=>mine(k,i)?`<circle cx="${p[0]}" cy="${p[1]}" r="7.6"${i&&!mine(k,i-1)?` class="nw" style="--k:${k%14}"`:""}/>`:"").join("")}</svg></div><div class="cap"><b>${yr}</b><p><span class="c">${count(i)}</span><span class="m">${T("цэгийг AI уурхай гэж ангилсан, нийт 450 цэгээс","of 450 points classified as mine")}</span></p></div></div>`).join("")}<h2>${T("Таван толгой","Tavan Tolgoi")}</h2></div>`},
 {id:"pipeline",shade:1,cam:()=>fit(OM,.7),src:()=>"",run(){const g=()=>[...stage.querySelectorAll("[data-s]")];let k=0;const nx=()=>{g().forEach(e=>e.classList.toggle("on",k>5||+e.dataset.s<=k));if(k++<6)later(nx,1500)};later(nx,500)},
  html:()=>`<div class="wide"><h2 class="rise">${T("Нэг pixel-ээс км² хүртэл","From one pixel to km²")}</h2><p class="lead mut rise" style="--i:1;margin-top:.45em">${T("AI тооцоолж, хүн шийдвэр гаргана","The AI calculates, a person decides")}</p>${pipe()}</div>`},
 {id:"demo",shade:1,cam:()=>fit(OM,.8),src:()=>short+T(", бодит аппын бичлэг, газрын зургийг бага зэрэг тодруулсан. Hand control: туршилтын гар. ",", filmed in the real app, map colours slightly sharpened. Hand control: test hand. ")+EOX(),run(){stage.querySelectorAll(".rail button").forEach((b,j)=>b.onclick=()=>film(j));film(0)},
@@ -243,6 +243,13 @@ addEventListener("hashchange",()=>{const i=IDS.indexOf(location.hash.slice(1));i
 /* ---------- start ---------- */
 const pics=["mn.webp","om.webp","hd-ot.webp","hd-ns.webp","ph-light.webp","ph-dark.webp","sheet.webp","rep1.webp","rep2.webp","rep3.webp"].map(f=>"img/"+f);let got=0;const L=$id("load");
 const start=()=>{if(cur>=0)return;L.style.opacity=0;setTimeout(()=>L.remove(),900);view(cam);const i=IDS.indexOf(location.hash.slice(1));go(i>=0?i:0)};
-Promise.all([land.load(window.TEX),document.fonts?document.fonts.ready:0,...pics.map(s=>new Promise(r=>{const m=new Image();m.onload=m.onerror=()=>{got++;L.textContent=Math.round(got/pics.length*100)+"%";r()};m.src=s}))]).then(start);
+/* Show the cover as soon as its map and the fonts are ready; everything else keeps loading behind it. */
+const pic=s=>new Promise(r=>{const m=new Image();m.onload=m.onerror=()=>{got++;L.textContent=Math.round(got/pics.length*100)+"%";r()};m.src=s});
+const loads=pics.map(pic);
+Promise.all([loads[0],document.fonts?document.fonts.ready:0]).then(start);
 setTimeout(start,15000);
+/* The satellite years (tex.js) come last, so they never hold up the first slide. */
+const texJs=document.createElement("script");texJs.src="tex.js";texJs.async=true;
+texJs.onload=()=>land.load(window.TEX).then(()=>{if(cur>=0&&["change","points","years"].includes(IDS[cur]))go(cur,true)});
+document.body.appendChild(texJs);
 }
