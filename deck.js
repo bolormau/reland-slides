@@ -10,14 +10,14 @@ const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStora
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 /* ---------- language and theme ---------- */
-let lang=mem("reland-deck-lang")==="en"?"en":"mn",theme=mem("reland-deck-theme")==="light"?"light":"dark",cur=-1;
+let lang=mem("reland-deck-lang")==="en"?"en":"mn",theme=mem("reland-deck-mode")==="light"?"light":"dark",cur=-1;
 const T=(mn,en)=>lang==="mn"?mn:en;
 const EN={"Таван толгой":"Tavan Tolgoi","Оюу толгой":"Oyu Tolgoi","Нарийн сухайт":"Nariin Sukhait"};
 const nm=n=>T(n,EN[n]||n.replace("Бүс","Area"));
 /* The app's own mark (web/components/Logo.tsx): the terraces of an open pit from above. */
 const LOGO=(c="",w=1.6)=>`<svg class="logo ${c}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="${w}" aria-hidden="true"><circle cx="16" cy="16" r="14.4" stroke-opacity=".45"/><circle cx="16" cy="20.4" r="10" stroke-opacity=".75"/><circle cx="16" cy="24.6" r="5.8"/><circle cx="16" cy="27.2" r="3.2" fill="currentColor" stroke="none"/></svg>`;
 const qr=()=>{const q=qrcode(0,"M");q.addData(APP);q.make();return q.createSvgTag({cellSize:8,margin:0,scalable:true}).replace(/black/g,"#17120d")};
-function setTheme(t){theme=t;root.dataset.theme=t;mem("reland-deck-theme",t)}
+function setTheme(t){theme=t;root.dataset.theme=t;mem("reland-deck-mode",t)}
 setTheme(theme);
 
 /* ---------- timers of the current slide ---------- */
