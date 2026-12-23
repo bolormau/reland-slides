@@ -50,14 +50,25 @@ W.labs=$("g",{style:"pointer-events:none"},svg);const AR=D.areas.map(a=>{const g
 const tip=$id("tip"),GROUP={growth:["Тэлсэн","Expanded"],unreliable:["Нүдээр шалгана","Needs a visual check"],unclear:["Тодорхой өөрчлөлтгүй","No clear change"],too_small:["Хэмжихэд хэт жижиг","Too small to measure"]};
 AR.forEach(o=>{const mv=e=>{tip.style.left=Math.min(innerWidth-260,e.clientX+16)+"px";tip.style.top=e.clientY+16+"px"};o.g.addEventListener("pointerenter",e=>{tip.innerHTML=`<b>${esc(nm(o.a.n))}</b>${T(...GROUP[o.a.s])}`;tip.style.opacity=1;mv(e)});o.g.addEventListener("pointermove",mv);o.g.addEventListener("pointerleave",()=>tip.style.opacity=0)});
 let cam=[1250,480,3000],raf=0;
-function view(c){W.near.style.opacity=c[2]<1250?1:0;const w=c[2],h=w*innerHeight/innerWidth,k=w/innerWidth;svg.setAttribute("viewBox",`${c[0]-w/2} ${c[1]-h/2} ${w} ${h}`);
+/* The full-screen mine pictures have a real place on the map [west, south, east, north]. While docked, the picture is pinned to that place, so the camera flies straight into it. */
+const GEO={change:[101.01968763,42.94134892,101.31667186,43.06365108],points:[105.19760937, 43.53438271, 105.66140126, 43.72322981]};
+let dock=null,lag=0;
+W.frame=$("rect",{fill:"none",stroke:"#fff","stroke-width":2.5,"vector-effect":"non-scaling-stroke",opacity:0,style:"transition:none"},svg);
+const spot=id=>{const [w,so,e,n]=GEO[id];return [(X(w)+X(e))/2,(Y(so)+Y(n))/2,X(e)-X(w),Y(so)-Y(n)]};
+const box=()=>[parseFloat(tt.style.left),parseFloat(tt.style.top),parseFloat(tt.style.width),parseFloat(tt.style.height)];
+/* the camera at which the picture fills the screen exactly as its slide shows it */
+const landCam=id=>{const [x,y,w]=spot(id),[l,t,bw,bh]=box(),k=w/bw;return [x+(innerWidth/2-l-bw/2)*k,y+(innerHeight/2-t-bh/2)*k,innerWidth*k]};
+function pin(c){const [x,y,w]=spot(dock),[l,t,bw,bh]=box(),k=innerWidth/c[2],z=w*k/bw,g=Math.max(0,Math.min(1,(z-.07)/.3));
+ tt.style.transform=`translate(${(x-c[0])*k+innerWidth/2-l-bw/2}px,${(y-c[1])*k+innerHeight/2-t-bh/2}px) scale(${z})`;tt.style.opacity=g*g*(3-2*g);op(W.frame,z<.6?.95:Math.max(0,.95-(z-.6)*3))}
+const deep=c=>{const v=c[2]<240?"hidden":"";W.areas.style.visibility=W.labs.style.visibility=W.train.style.visibility=v};
+function view(c){if(dock)pin(c);deep(c);W.near.style.opacity=c[2]<1250?1:0;const w=c[2],h=w*innerHeight/innerWidth,k=w/innerWidth;svg.setAttribute("viewBox",`${c[0]-w/2} ${c[1]-h/2} ${w} ${h}`);
  const fs=Math.max(13,innerWidth*.0105);AR.forEach(({a,lab,val})=>{const left=a.id==="omn-04",r=+(lab.dataset.r||0);const dy=left?fs*.35*k:a.id==="omn-02"||a.id==="omn-03"?r+fs*(a.id==="omn-02"&&r<9?2.5:1.35)*k:-r-fs*(a.id==="omn-01"&&r<9?1.5:.6)*k,x=a.x-(left?r+fs*.6*k:0);
   for(const [t,s,d] of [[lab,1,0],[val,1.45,1.5]]){t.setAttribute("font-size",fs*s*k);t.style.strokeWidth=fs*.26*k+"px";t.setAttribute("x",x);t.setAttribute("y",a.y+dy+d*fs*k);t.setAttribute("text-anchor",left?"end":"middle")}});}
 function path(p0,p1){const r=1.42,r2=r*r,r4=r2*r2,[x0,y0,w0]=p0,[x1,y1,w1]=p1,dx=x1-x0,dy=y1-y0,d2=dx*dx+dy*dy;
  if(d2<1e-9){const S=Math.log(w1/w0)/r,f=t=>[x0+t*dx,y0+t*dy,w0*Math.exp(r*t*S)];f.S=Math.abs(S);return f}
  const d1=Math.sqrt(d2),b0=(w1*w1-w0*w0+r4*d2)/(2*w0*r2*d1),b1=(w1*w1-w0*w0-r4*d2)/(2*w1*r2*d1),q0=Math.log(Math.sqrt(b0*b0+1)-b0),q1=Math.log(Math.sqrt(b1*b1+1)-b1),S=(q1-q0)/r;
  const f=t=>{const s=t*S,c=Math.cosh(q0),u=w0/(r2*d1)*(c*Math.tanh(r*s+q0)-Math.sinh(q0));return [x0+u*dx,y0+u*dy,w0*c/Math.cosh(r*s+q0)]};f.S=Math.abs(S);return f}
-function fly(to){cancelAnimationFrame(raf);if(RM){cam=to;view(cam);return}const f=path(cam,to),ms=Math.min(3400,Math.max(1200,f.S*950)),t0=performance.now();const k=n=>{const t=Math.min(1,(n-t0)/ms);cam=f(ease(t));view(cam);if(t<1)raf=requestAnimationFrame(k)};raf=requestAnimationFrame(k)}
+function fly(to,end){cancelAnimationFrame(raf);lag=0;if(RM){cam=to;view(cam);end&&end();return}const f=path(cam,to),ms=lag=Math.min(3600,Math.max(1900,f.S*1050)),t0=performance.now();const k=n=>{const t=Math.min(1,(n-t0)/ms);cam=f(ease(t));view(cam);if(t<1)raf=requestAnimationFrame(k);else end&&end()};raf=requestAnimationFrame(k)}
 const fit=(b,pad=1.1,side=0)=>{const a=innerWidth/innerHeight,bw=b[2]-b[0],bh=b[3]-b[1],wide=innerWidth>900,s=wide?side:0;const w=Math.max(bw/(1-s*.92),bh*a)*pad;return [(b[0]+b[2])/2-w*s*.5,(b[1]+b[3])/2+(wide?0:w/a*.2),w]};
 const MN=[0,40,2340,1100],OM=[bx0+40,by0+10,bx1-40,by1-30],TB=[500,560,1760,1110];
 function areas(m,z=1){AR.forEach((o,i)=>{const a=o.a,g=a.s==="growth",show=m&&(m!=="grow"||g||true);op(o.g,show?1:0);o.g.style.pointerEvents=show?"auto":"none";
@@ -172,17 +183,17 @@ const STEPS=[
 {id:"team",over:1,cam:()=>fit(MN,1),shade:1,src:ESRI,html:()=>`<div class="strips">${[["Болормаа","Bolormaa",T("Багийн ахлагч<br>ML, full-stack","Team lead<br>ML, full-stack"),T("Dataset, Model<br>System Architecture<br>UI/UX, Backend","Dataset, Model<br>System Architecture<br>UI/UX, Backend")],["Шүрэнцэцэг","Shurentsetseg","Backend",T("FastAPI эхний сервер<br>Газрын зургийн ноорог прототип","First FastAPI server<br>Draft map prototype")],["Отгонбаяр","Otgonbayar","GenAI",T("Хуулийн мэдлэгийн сан<br>Law search","Law knowledge base<br>Law search")],["Отгонжаргал","Otgonjargal",T("Геотехникийн мэргэжилтэн","Geotechnical expert"),T("Уурхайн нэр, хил<br>Үр дүнгийн шалгалт","Mine names, borders<br>Result checks")],["Хувьтөгөлдөр","Khuvituguldur",T("Багийн гишүүн","Team member"),""]].map((p,i)=>`<div style="--k:${i}"><s></s><article class="rise" style="--i:${i*1.5+6}"><h2>${T(p[0],p[1])}</h2><b>${p[2]}</b><p>${p[3]}</p></article></div>`).join("")}</div>`},
 {id:"problem",over:1,cam:()=>fit(MN,1.0,.34),src:()=>T("БОАЖЯ-ны 2020 оны улсын тооллого (mecc.gov.mn). Дэлхийн тоо: Maus et al. 2022. ","2020 national inventory, MECC (mecc.gov.mn). Global figure: Maus et al. 2022. ")+EOX(),run(){},
  html:()=>`<div class="glass big"><p class="k rise">${T("Асуудал","The problem")}</p><div class="num n1 acc glo rise" style="--i:1;font-size:clamp(64px,9.6vw,190px)">${num(28940)}<span class="u">${T("га","ha")}</span></div><h2 class="rise" style="--i:3;margin-top:.5em;font-size:clamp(26px,2.7vw,54px)">${T("Монголд уул уурхайн үйл ажиллагаанаас үүдэн эвдэрсэн газар","of land in Mongolia damaged by mining activity")}</h2><p class="lead mut rise gap" style="--i:5">${T("Дэлхийд 101,583 км² уурхайн талбай бүртгэгдсэн","Worldwide, mapped mining land covers 101,583 km²")}</p></div>`},
-{id:"gobi",over:1,cam:()=>fit(OM,1.02,.42),src:()=>EOX()+T(". Нутгийн хэмжээ: FAO GAUL 2015",". Province size: FAO GAUL 2015"),run(){op(W.base,1);areas("all")},
+{id:"gobi",over:1,cam:()=>fit(OM,1.02,.42),src:()=>EOX()+T(". Нутгийн хэмжээ: FAO GAUL 2015",". Province size: FAO GAUL 2015"),run(){op(W.base,1);if(cam[2]>1500&&lag)later(()=>areas("all"),lag*.6);else areas("all")},
  html:()=>`<div class="glass"><p class="k rise">${T("Өмнөговь","Ömnögovi")}</p><div class="num n2 rise" style="--i:1">${num(165000)}<span class="u">${KM()}</span></div><p class="lead rise" style="--i:2;margin-top:.5em">${T("Уул уурхай хамгийн эрчимтэй явагддаг бүс нутгийн нэг","One of Mongolia's most intensive mining regions")}</p><div class="num n2 acc glo rise gap" style="--i:4">${num(23)}</div><p class="lead rise" style="--i:5;margin-top:.4em">${T("уурхайн бүс өргөн нутагт тархсан","mining areas spread across it")}</p></div>`},
 {id:"user",over:1,cam:()=>innerWidth>900?[1235,950-.29*660*innerHeight/innerWidth,660]:fit(OM,.8),src:EOX,run(){op(W.base,1);areas("all",.62)},
  html:()=>`<div class="glass sheetb"><div><p class="k rise">${T("Хэрэглэгч","Our user")}</p><h2 class="rise" style="--i:1;font-size:clamp(28px,3vw,58px)">${T("Аймаг, сумын байгаль<br>орчны байцаагч","The local environmental inspector")}</h2></div><div class="rise" style="--i:3"><h3>${T("Өргөн нутаг","Vast territory")}</h3><p class="mut">${T("23 бүсийг жил бүр газар дээр нь хэмжихэд хэцүү.","Measuring 23 areas on site every year is hard.")}</p></div><div class="rise" style="--i:4"><h3>${T("Бие даасан хэмжилт дутмаг","Few independent measurements")}</h3><p class="mut">${T("Тэлэлтийн мэдээлэл ихэвчлэн компанийн тайлан дээр суурилдаг.","Growth data is often based on company reports.")}</p></div></div>`},
 {id:"change",tt:1,drag:1,src:()=>T("Улбар шар газар: зургийн ялгаагаар зурсан дүрслэл. Тоо: ReLand, газар дээр шалгаагүй. ","Orange land: drawn from the difference between the two images. Growth figure: ReLand, not confirmed on site. ")+EOX(),
- run(){const N=growth.find(a=>a.id==="omn-03"),card=stage.querySelector(".glass");lit=0;sx=.999;back=0;slider();later(()=>edge(1,1,1),500);roll("cy",0);
+ run(){const N=growth.find(a=>a.id==="omn-03"),card=stage.querySelector(".glass");lit=0;sx=.999;back=0;slider();later(()=>edge(1,1,1),500+lag);roll("cy",0);
   const done=()=>{card.classList.add("lit");tween($id("cg"),0,N.c,1900,2)};
   if(RM){sx=.6;lit=1;slider();edge(1,0,1);op(O.grip,1);roll("cy",6);done();return}
-  const t0=performance.now()+2600,io=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let y=0,f=0,q=0;
+  const t0=performance.now()+(lag?lag+1200:2600),io=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let y=0,f=0,q=0;
   loop(n=>{const a=(n-t0)/3000;if(a>0)op(O.grip,1);
-   if(a<1&&!grab){const k=io(Math.max(0,a));sx=.985-k*.965;const j=Math.min(6,Math.round(k*6));if(j!==y){y=j;roll("cy",j)}}
+   if(a<1&&!grab){const k=io(Math.max(0,a));sx=a<0?.985+Math.min(.5,-a*2):.985-k*.965;const j=Math.min(6,Math.round(k*6));if(j!==y){y=j;roll("cy",j)}}
    else{if(!f){f=n;roll("cy",6);done()}lit=Math.min(1,Math.max(0,(n-f-250)/3000));
     if(!grab&&n-f>5200&&(!back||n-back>1600)){if(!q)q=n;const want=(innerWidth>900?.64:.6)+Math.sin((n-q)/2300+3.6)*(innerWidth>900?.24:.09);sx+=(want-sx)*Math.min(.04,(n-q)/40000)}}
    slider()})},
@@ -191,7 +202,7 @@ const STEPS=[
  <div class="new"><div class="brand rise" style="--i:8">${LOGO("",1.5)}<b>ReLand</b></div><h2 class="rise" style="--i:10">${T("23 бүсийг жил\u00a0бүр, нэг\u00a0аргаар, сансраас хэмжинэ","Measures all 23 areas, every year, one way, from space")}</h2><div class="plus">${[[T("Хараат бус","Independent"),T("Тайлан биш, хиймэл дагуулын зураг","Satellite images, not reports")],[T("Тоогоор","In numbers"),T("Тэлэлт км²-ээр, 90% CI-тай","Growth in km² with a 90% CI")],[T("2019 оноос хойш","Since 2019"),T("7 жилийн өөрчлөлт нэг дор","Seven years of change in one place")],[T("Хуулийн үндэслэлтэй","Grounded in law"),T("7 хууль, 4 тушаалаас хариулна","Answers from 7 laws and 4 orders")]].map((r,i)=>`<div class="rise" style="--i:${i+13}"><h3>${r[0]}</h3><p>${r[1]}</p></div>`).join("")}</div></div></div>`},
 {id:"data",over:1,cam:()=>fit(TB,.96,.36),src:()=>T("Copernicus Sentinel-2; уурхайн хил: Maus et al. 2022 (CC BY-SA 4.0). ","Copernicus Sentinel-2; mine borders: Maus et al. 2022 (CC BY-SA 4.0). ")+EOX(),run(){later(()=>train(1),500)},
  html:()=>`<div class="glass"><p class="k rise">${T("Сургалтын өгөгдөл","Training data")}</p><div class="num n2 rise" style="--i:1">${num(13099)}</div><p class="lead rise" style="--i:2;margin-top:.5em">${T("Говийн 54 уурхай ба эргэн тойрны цөлөөс авсан цэг","points from 54 Gobi mine sites and the desert around them")}</p><div class="io rise gap" style="--i:4"><b>${T("Зураг","Images")}</b><span>${T("Sentinel-2, 10 м","Sentinel-2, 10 m")}</span><b>Label</b><span>${T("2019 оны уурхайн хил","2019 mine borders")}</span><b>Feature</b><span>12 + AlphaEarth 64</span></div><div class="legend rise gap" style="--i:6"><span><i style="background:${HOT}"></i>${T("уурхай","mine")}</span><span><i style="background:#fff;box-shadow:0 0 0 1px var(--faint)"></i>${T("цөл","desert")}</span></div></div>`},
-{id:"points",tt:1,src:()=>EOX()+T(". Цэг: ReLand",". Dots: ReLand"),run(){land.show(2019,.62);edge(1);const t0=performance.now()+700;if(RM){paint(0);return}dots.forEach(c=>c.setAttribute("r",0));const seen=new Uint8Array(PTS.length);loop(n=>{const x=(n-t0)/3600*1500+560;op(O.scan,n>t0&&x<2150?1:0);O.scan.setAttribute("x",x-260);PTS.forEach((p,i)=>{if(!seen[i]&&p[0]<x&&n>t0){seen[i]=1;const m=mine(i,0);dot(i,m)}})})},
+{id:"points",tt:1,src:()=>EOX()+T(". Цэг: ReLand",". Dots: ReLand"),run(){land.show(2019,.62);edge(1);const t0=performance.now()+700+lag;if(RM){paint(0);return}dots.forEach(c=>c.setAttribute("r",0));const seen=new Uint8Array(PTS.length);loop(n=>{const x=(n-t0)/3600*1500+560;op(O.scan,n>t0&&x<2150?1:0);O.scan.setAttribute("x",x-260);PTS.forEach((p,i)=>{if(!seen[i]&&p[0]<x&&n>t0){seen[i]=1;const m=mine(i,0);dot(i,m)}})})},
  html:()=>`<div class="glass"><p class="k rise">${T("Таван толгой, 2019","Tavan Tolgoi, 2019")}</p><h2 class="rise">${T("Уурхай мөн үү?","Is this a mine?")}</h2><p class="lead rise" style="--i:1;margin-top:.6em">${T("AI 10×10 м талбай бүрийг нягтална.","The AI examines every 10×10 m spot.")}</p><div class="io rise gap" style="--i:3"><b>Input</b><span>${T("Өнгө, индекс, гадаргын texture","Colour, indices, surface texture")}</span><b>Model</b><span>2 Random Forest</span><b>Output</b><span>p ≥ 0.5: ${T("уурхай","mine")}</span></div><div class="legend rise gap" style="--i:5"><span><i style="background:${HOT}"></i>${T("уурхай","mine")}</span><span><i style="background:#fff;box-shadow:0 0 0 1px var(--faint)"></i>${T("биш","not a mine")}</span></div></div>`},
 {id:"years",over:1,shade:1,cam:()=>fit(OM,.8),src:()=>EOX()+T(". Цэг: ReLand",". Dots: ReLand"),run(){
   const P=[...stage.querySelectorAll(".yr")];let y=-1,auto=true;
@@ -222,11 +233,18 @@ const IDS=STEPS.map(s=>s.id);
 
 /* ---------- navigation ---------- */
 function reset(){run++;timers.forEach(clearTimeout);timers.clear();land.stop();op(W.base,0);areas(null);train(0);edge(0);noDots();op(O.grip,0);op(O.scan,0);tip.style.opacity=0;O.pings.innerHTML="";film.n++;stage.querySelectorAll("video").forEach(v=>v.pause());grab=false}
+/* map -> mine picture and back are one flight; every other change is a fade */
+function move(s,id,into,drift){dock=null;tt.classList.remove("drift");op(W.frame,0);
+ if(!id){cancelAnimationFrame(raf);lag=0;tt.style.transition="";tt.style.opacity=s.tt?1:0;if(s.tt){tt.style.transform="";cam=landCam(s.id);view(cam);drift()}else if(s.cam)fly(s.cam());return}
+ const [x,y,w,h]=spot(id);for(const [k,v] of Object.entries({x:x-w/2,y:y-h/2,width:w,height:h}))W.frame.setAttribute(k,v);
+ dock=id;tt.style.transition="none";view(cam);
+ fly(into?landCam(id):s.cam(),()=>{dock=null;op(W.frame,0);tt.style.transform="";tt.style.opacity=into?1:0;if(into)drift();tt.getBoundingClientRect();tt.style.transition=""});
+ if(into)[...stage.children].forEach(e=>e.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:lag}))}
 function go(n,same){n=Math.max(0,Math.min(STEPS.length-1,n));if(n===cur&&!same)return;const s=STEPS[n],was=cur;
  document.querySelectorAll(".sat.go").forEach(e=>e.remove());
  if(was===0&&n===1&&!RM){const h=document.createElement("h1");h.className="sat go";h.textContent="ReLand";document.body.appendChild(h);setTimeout(()=>h.remove(),1300)}
- cur=n;reset();document.body.className=s.hot?"hotc":s.tt||s.over?"over":"";document.body.dataset.s=s.id;tt.style.opacity=s.tt?1:0;tt.style.pointerEvents=s.tt?"auto":"none";tt.classList.toggle("drift",!!s.tt&&!s.drag&&!s.nodrift);tt.style.cursor=s.drag?"ew-resize":"";shade.style.opacity=s.shade||0;
- stage.innerHTML=s.html();if(s.cam)fly(s.cam());if(s.run)s.run();
+ cur=n;reset();document.body.className=s.hot?"hotc":s.tt||s.over?"over":"";document.body.dataset.s=s.id;const step=was>=0&&Math.abs(n-was)===1,old=STEPS[was],open=q=>q&&!q.tt&&!q.shade&&q.cam,into=!RM&&step&&s.tt&&open(old),out=!RM&&step&&open(s)&&old.tt,drift=()=>tt.classList.toggle("drift",!!s.tt&&!s.drag&&!s.nodrift);move(s,into?s.id:out?old.id:null,!!into,drift);tt.style.pointerEvents=s.tt?"auto":"none";tt.style.cursor=s.drag?"ew-resize":"";shade.style.opacity=s.shade||0;
+ stage.innerHTML=s.html();if(s.run)s.run();
  stage.querySelectorAll("[data-n]").forEach(e=>later(()=>tween(e,0,+e.dataset.n,2000,+e.dataset.d),350));
  $id("src").textContent=s.src?s.src():"";$id("pg").textContent=`${n+1} / ${STEPS.length}`;$id("bar").style.width=(n+1)/STEPS.length*100+"%";$id("lang").textContent=lang==="mn"?"EN":"MN";
  if(location.hash!=="#"+s.id)history.replaceState(null,"","#"+s.id)}
@@ -237,7 +255,7 @@ addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const k=
  else if(k==="home")go(0);else if(k==="end")go(STEPS.length-1);else if(k==="t"||k==="е")flip();else if(k==="e"||k==="у")setLang();
  else if(k==="f"||k==="ф"){try{document.fullscreenElement?document.exitFullscreen():root.requestFullscreen().catch(()=>{})}catch(_){}}});
 let tx=null;addEventListener("touchstart",e=>tx=e.touches[0].clientX,{passive:true});addEventListener("touchend",e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(d)>60&&!STEPS[cur].drag)(d<0?next:prev)()});
-addEventListener("resize",()=>{place();cancelAnimationFrame(raf);if(cur>=0&&STEPS[cur].cam)cam=STEPS[cur].cam();view(cam);if(cur>=0&&IDS[cur]==="reports")pages(pgI,1)});
+addEventListener("resize",()=>{place();cancelAnimationFrame(raf);if(cur>=0){const s=STEPS[cur];if(dock){dock=null;op(W.frame,0);tt.style.transform="";tt.style.opacity=s.tt?1:0}if(s.tt)cam=landCam(s.id);else if(s.cam)cam=s.cam()}view(cam);if(cur>=0&&IDS[cur]==="reports")pages(pgI,1)});
 addEventListener("hashchange",()=>{const i=IDS.indexOf(location.hash.slice(1));if(i>=0)go(i)});
 
 /* ---------- start ---------- */
